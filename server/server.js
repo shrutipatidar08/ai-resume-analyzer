@@ -36,15 +36,33 @@ app.use((req, res, next) => {
 // API Routes
 app.use('/api', apiRoutes);
 
-// Root route
-app.get('/', (req, res) => {
-  res.json({
-    name: 'AI Resume Analyzer API',
-    version: '1.0.0',
-    status: 'Running',
-    documentation: '/api/health',
+const path = require('path');
+const fs = require('fs');
+
+const clientDist = path.resolve(__dirname, '../client/dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    const indexHtml = path.join(clientDist, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      return res.sendFile(indexHtml);
+    }
+    next();
   });
-});
+} else {
+  // Root fallback if client has not been built
+  app.get('/', (req, res) => {
+    res.json({
+      name: 'AI Resume Analyzer API',
+      version: '1.0.0',
+      status: 'Running',
+      documentation: '/api/health',
+    });
+  });
+}
 
 // 404 handler for undefined API routes
 app.use('/api/*', (req, res) => {
